@@ -1,0 +1,50 @@
+﻿INVENTARIO - INSTALACIÓN EN OTRAS PCs DE LA RED
+================================================
+
+ANTES DE EMPEZAR
+- La PC debe estar conectada a la misma red que el servidor (192.168.0.x).
+- El servidor (SERVER-RAZIEL, 192.168.0.129) debe estar encendido.
+- Pida al administrador su usuario y contraseña de la aplicación.
+- No se necesita ser administrador de la PC.
+
+INSTALAR (o ACTUALIZAR a una versión nueva)
+1. Copie el archivo Inventario_Cliente.zip a la PC (USB o correo).
+2. Clic derecho sobre el ZIP > Propiedades > marque "Desbloquear" > Aceptar.
+   (si no aparece esa casilla, continúe)
+3. Clic derecho sobre el ZIP > "Extraer todo..." > Extraer.
+4. En la carpeta extraída, doble clic en  Instalar.cmd
+   - Si Windows muestra "Windows protegió su PC": "Más información" > "Ejecutar de todas formas".
+5. Al final debe decir:  OK: el servidor responde
+6. Abra el icono "Inventario" del escritorio.
+
+INICIAR SESIÓN
+- Servidor: 192.168.0.129 (ya viene escrito).
+- Deje SIN marcar "Usar mi cuenta de Windows".
+- Escriba su usuario (ej. frazo) y su contraseña > Entrar.
+- Para cambiar su contraseña: abajo a la derecha "Mi cuenta" > "Cambiar mi contraseña".
+- Si la PC la usan varias personas: "Mi cuenta" > "Cerrar sesión" al terminar.
+
+QUÉ VE CADA QUIÉN
+- CAPTURISTA: Captura de conteos y Consulta. Al terminar de capturar pulse
+  "Enviar conteos al servidor". Una copia del envío queda en Documentos\Inventario\Conteos.
+- SUPERVISOR / ADMINISTRADOR: además Catálogo, Administración, Reportes y Costos.
+
+SI ALGO FALLA
+- "No hubo respuesta ... en el puerto 1433" o "No se pudo llegar al servidor":
+  revise que la PC esté en la red del negocio y que el servidor esté encendido.
+- "Usuario o contraseña incorrectos": revise mayúsculas y minúsculas.
+- "La cuenta se bloqueó": el administrador le asigna una contraseña nueva
+  (Administración > Usuarios y capturistas) y eso la desbloquea.
+- Si el envío de conteos falla, los renglones NO se pierden: siguen en la lista;
+  pulse otra vez "Enviar conteos al servidor" cuando regrese la red.
+
+DESINSTALAR
+- Doble clic en Desinstalar.cmd (conserva sus copias en Documentos\Inventario).
+
+CONTENIDO DEL PAQUETE
+  Instalar.cmd          instala o actualiza (doble clic)
+  Desinstalar.cmd       quita la aplicación de esta PC
+  Instalar_Cliente.ps1  instalador (lo usa Instalar.cmd)
+  InventarioApp.ps1     la aplicación
+  ETL_Comun.ps1         funciones que usa la aplicación
+  LEEME.txt             este archivo
