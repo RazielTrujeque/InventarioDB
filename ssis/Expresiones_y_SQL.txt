@@ -1,0 +1,143 @@
+﻿==============================================================================
+ R2_Conteos_B.dtsx - Textos para copiar y pegar en Visual Studio
+ (cada bloque dice en qué tarea o componente va)
+==============================================================================
+
+------------------------------------------------------------------------------
+ VARIABLES DEL PAQUETE (ventana Variables, ámbito: paquete)
+------------------------------------------------------------------------------
+ Nombre            Tipo      Valor
+ RutaArchivo       String    C:\InventarioETL\SSIS\diseno_conteos.txt   (solo para diseñar; el Foreach la cambia)
+ NombreArchivo     String    (vacío)
+ HashArchivo       String    (vacío)
+ LoteCargaID       Int32     0
+ YaProcesado       Boolean   False
+ FilasLeidas       Int32     0
+ RechazadasFlujo   Int32     0
+ CarpetaEntrada    String    C:\InventarioETL\Entrada\ConteosB
+ CarpetaProcesados String    C:\InventarioETL\Procesados
+ CarpetaErrores    String    C:\InventarioETL\Errores
+
+------------------------------------------------------------------------------
+ ADMINISTRADOR DE CONEXIÓN "ArchivoConteos" (Flat File) -> Propiedades -> Expressions
+   Property: ConnectionString
+------------------------------------------------------------------------------
+@[User::RutaArchivo]
+
+------------------------------------------------------------------------------
+ EXECUTE SQL TASK "Iniciar lote"   (ConnectionType OLE DB, conexión InventarioDB)
+------------------------------------------------------------------------------
+EXEC dbo.usp_IniciarLote @Rutina = N'R2-CONTEOS', @Variante = 'B',
+     @NombreArchivo = ?, @HashArchivo = ?, @LoteCargaID = ? OUTPUT, @YaProcesado = ? OUTPUT;
+
+ Parameter Mapping:
+ Variable Name          Direction  Data Type      Parameter Name  Parameter Size
+ User::NombreArchivo    Input      NVARCHAR       0               -1
+ User::HashArchivo      Input      NVARCHAR       1               -1
+ User::LoteCargaID      Output     LONG           2               -1
+ User::YaProcesado      Output     VARIANT_BOOL   3               -1
+
+------------------------------------------------------------------------------
+ RESTRICCIONES DE PRECEDENCIA (doble clic en la flecha)
+   Evaluation operation: Expression and Constraint, Value: Success
+------------------------------------------------------------------------------
+ Iniciar lote -> Validar conteos (Data Flow):     !@[User::YaProcesado]
+ Iniciar lote -> Archivar omitido (File System):   @[User::YaProcesado]
+
+------------------------------------------------------------------------------
+ DATA FLOW: Conditional Split "Formato válido"
+------------------------------------------------------------------------------
+ Output name: ErrorFormato     Condition:  Causa != ""
+ Default output name: FormatoOK
+
+------------------------------------------------------------------------------
+ DATA FLOW: Derived Column "Causa producto" (sale del No Match de Lookup Producto)
+   Derived Column: Replace 'Causa'
+------------------------------------------------------------------------------
+(DT_WSTR,400)("El producto " + (ISNULL(CodigoClave) ? "(vacío)" : CodigoClave) + " no existe o está inactivo.")
+
+------------------------------------------------------------------------------
+ DATA FLOW: Derived Column "Causa sección" (No Match de Lookup Área y sección)
+   Derived Column: Replace 'Causa'
+------------------------------------------------------------------------------
+(DT_WSTR,400)("La sección \"" + REPLACENULL(SeccionClave, "") + "\" no existe o no pertenece al área \"" + REPLACENULL(AreaClave, "") + "\".")
+
+------------------------------------------------------------------------------
+ DATA FLOW: Derived Column "Causa usuario" (No Match de Lookup Usuario)
+   Derived Column: Replace 'Causa'
+------------------------------------------------------------------------------
+(DT_WSTR,400)"El usuario no existe o está inactivo."
+
+------------------------------------------------------------------------------
+ DATA FLOW: Derived Column "Reglas de negocio" (después de Lookup Usuario, Match)
+   Derived Column: Replace 'Causa'   (todo en una sola expresión)
+------------------------------------------------------------------------------
+(DT_WSTR,400)(TipoLimpio == "CONTEO" && CantidadNum < 0 ? "La cantidad de un CONTEO debe ser mayor o igual a 0." : TipoLimpio == "AJUSTE" && CantidadNum == 0 ? "Un AJUSTE debe tener una diferencia distinta de 0." : TipoLimpio == "AJUSTE" && ISNULL(MotivoLimpio) ? "Todo AJUSTE debe incluir un motivo." : !PermiteDecimales && CantidadNum != ROUND(CantidadNum, 0) ? "Los productos con unidad PIEZA solo admiten cantidades enteras." : (ISNULL(FechaConteoDt) ? FALSE : FechaConteoDt > (DT_DBDATE)GETDATE()) ? "La fecha del conteo no puede ser futura." : "")
+
+------------------------------------------------------------------------------
+ DATA FLOW: Conditional Split "Reglas OK"
+------------------------------------------------------------------------------
+ Output name: ErrorRegla       Condition:  Causa != ""
+ Default output name: Validas
+
+------------------------------------------------------------------------------
+ DATA FLOW: Derived Column "Datos de rechazo" (después de Union All "Rechazos")
+   Add as new column
+------------------------------------------------------------------------------
+ Nombre        Expresión                          Tipo
+ LoteCargaID   @[User::LoteCargaID]               four-byte signed integer [DT_I4]
+ Origen        (DT_STR,10,1252)"CONTEOS"          string [DT_STR] 10, 1252
+ DatosTexto    (DT_NTEXT)DatosFila                Unicode text stream [DT_NTEXT]
+
+ OLE DB Destination "Rechazos" (tabla dbo.Rechazos), Mappings:
+   LoteCargaID -> LoteCargaID, Origen -> Origen, FilaOrigen -> FilaOrigen,
+   DatosTexto -> DatosFila, Causa -> CausaRechazo     (RechazoID y FechaRegistro: Ignore)
+
+------------------------------------------------------------------------------
+ DATA FLOW: Derived Column "Lote" (rama Validas)
+   Add as new column
+------------------------------------------------------------------------------
+ LoteCargaID   @[User::LoteCargaID]               [DT_I4]
+
+ OLE DB Destination "Validas" (tabla dbo.stg_ConteosValidosB), Mappings:
+   LoteCargaID -> LoteCargaID, FilaOrigen -> FilaOrigen, ProductoID -> ProductoID,
+   SeccionID -> SeccionID, UsuarioID -> UsuarioID, TipoLimpio -> Tipo,
+   CantidadNum -> Cantidad, FechaConteoDt -> FechaConteo, MotivoLimpio -> Motivo,
+   DatosFila -> DatosFila                              (StgID: Ignore)
+
+------------------------------------------------------------------------------
+ LOOKUPS (pestaña General: Full cache, OLE DB, "Redirect rows to no match output")
+------------------------------------------------------------------------------
+ Lookup Producto:        SELECT CodigoClave, ProductoID, PermiteDecimales FROM dbo.vw_LookupProductosB
+   Columns: CodigoClave -> CodigoClave; marcar ProductoID y PermiteDecimales
+ Lookup Área y sección:  SELECT AreaClave, SeccionClave, SeccionID FROM dbo.vw_LookupSeccionesB
+   Columns: AreaClave -> AreaClave y SeccionClave -> SeccionClave; marcar SeccionID
+ Lookup Usuario:         SELECT UsuarioClave, UsuarioID FROM dbo.vw_LookupUsuariosB
+   Columns: UsuarioClave -> UsuarioClave; marcar UsuarioID
+
+------------------------------------------------------------------------------
+ EXECUTE SQL TASK "Aplicar movimientos" (después del Data Flow, Success)
+------------------------------------------------------------------------------
+EXEC dbo.usp_AplicarConteosB @LoteCargaID = ?, @FilasLeidas = ?, @RechazadasFlujo = ?;
+
+ Parameter Mapping:
+ User::LoteCargaID      Input  LONG  0
+ User::FilasLeidas      Input  LONG  1
+ User::RechazadasFlujo  Input  LONG  2
+
+------------------------------------------------------------------------------
+ EXECUTE SQL TASK "Marcar lote fallido" (después del Data Flow, Failure)
+------------------------------------------------------------------------------
+EXEC dbo.usp_FallarLoteB @LoteCargaID = ?, @Mensaje = N'Falló el flujo de datos del paquete SSIS.';
+
+ Parameter Mapping:
+ User::LoteCargaID      Input  LONG  0
+
+------------------------------------------------------------------------------
+ FILE SYSTEM TASKS (Operation: Move file, OverwriteDestination: True,
+ IsSourcePathVariable: True -> User::RutaArchivo,
+ IsDestinationPathVariable: True)
+------------------------------------------------------------------------------
+ Archivar omitido      -> DestinationVariable User::CarpetaProcesados
+ Mover a Procesados    -> DestinationVariable User::CarpetaProcesados
+ Mover a Errores       -> DestinationVariable User::CarpetaErrores
