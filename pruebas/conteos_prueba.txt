@@ -1,0 +1,14 @@
+﻿Codigo	Area	Seccion	Cantidad	Usuario	FechaConteo	Tipo	Motivo
+B448M	Almacén	Estante A1	50	frazo	2026-11-17	CONTEO	
+B448M	Almacén	Estante B1	50	ljimenez	2026-11-17	CONTEO	
+B448M	Almacén	Estante A1	-2	frazo	2026-11-17	AJUSTE	Dos piezas dañadas
+28	Patio	Rack 3	120.5	ljimenez	2026-11-17	CONTEO	
+1376****	ALMACEN	estante b2	30	frazo	2026-11-17	CONTEO	
+000001	Patio	Rack 1	10	frazo	2026-11-17	CONTEO	
+ZZZ999	Almacén	Estante A1	5	frazo	2026-11-17	CONTEO	
+B448M	Patio	Estante A1	5	frazo	2026-11-17	CONTEO	
+B448M	Almacén	Estante A1	-100	frazo	2026-11-17	AJUSTE	Prueba de existencia negativa
+B448M	Almacén	Estante A1	5	pgomez	2026-11-17	CONTEO	
+0000011	Almacén	Estante A2	abc	frazo	2026-11-17	CONTEO	
+B448M	Almacén	Estante A2	5	frazo	2026-11-17	AJUSTE	
+B448M	Almacén	Estante A2	5	frazo	17/11/2026x	CONTEO	
