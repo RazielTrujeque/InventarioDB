@@ -1,0 +1,20 @@
+# Proyecto de Visual Studio (SSIS): archivos de compilación y de usuario
+ssis/**/bin/
+ssis/**/obj/
+.vs/
+*.user
+*.suo
+
+# Respaldos, registros y resultados que genera el sistema (no son código)
+*.bak
+*.log
+*.mof
+Comparacion/
+
+# Paquetes que se generan con los scripts
+cliente/Inventario_Cliente.zip
+
+# Nunca subir configuración local ni secretos
+conexion.json
+*.pfx
+*.pvk
