@@ -2,11 +2,13 @@
 # Actividad 8: configuración del servidor con DSC
 # Uso: .\InventarioServidor_DSC.ps1
 #      .\InventarioServidor_DSC.ps1 -Accion Aplicar
+#      .\InventarioServidor_DSC.ps1 -SoloVarianteA [-Accion Aplicar]   (sin Agente ni SSIS; por ejemplo, SQL Server Express)
 param(
     [ValidateSet('Probar', 'Aplicar')][string]$Accion = 'Probar',
     [string]$Instancia = 'MSSQLSERVER',
     [int]$Puerto = 1433,
-    [string]$RaizETL = 'C:\InventarioETL'
+    [string]$RaizETL = 'C:\InventarioETL',
+    [switch]$SoloVarianteA    # no exige el Agente, el paquete SSIS ni las carpetas de la variante B
 )
 $ErrorActionPreference = 'Stop'
 $repositorio = Split-Path $PSScriptRoot -Parent
@@ -17,9 +19,12 @@ if (-not $idInstancia) { throw "No se encontró la instancia $Instancia de SQL S
 $claveSql = "HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Microsoft SQL Server\$idInstancia\MSSQLServer"
 $servicioSql = if ($Instancia -eq 'MSSQLSERVER') { 'MSSQLSERVER' } else { "MSSQL`$$Instancia" }
 $servicioAgente = if ($Instancia -eq 'MSSQLSERVER') { 'SQLSERVERAGENT' } else { "SQLAgent`$$Instancia" }
-$paquete = Get-ChildItem (Join-Path $repositorio 'ssis') -Filter 'R2_Conteos_B.dtsx' -Recurse -ErrorAction SilentlyContinue |
-           Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } | Select-Object -First 1
-if (-not $paquete) { throw "No está ssis\...\R2_Conteos_B.dtsx en el repositorio ($repositorio)." }
+$paquete = $null
+if (-not $SoloVarianteA) {
+    $paquete = Get-ChildItem (Join-Path $repositorio 'ssis') -Filter 'R2_Conteos_B.dtsx' -Recurse -ErrorAction SilentlyContinue |
+               Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } | Select-Object -First 1
+    if (-not $paquete) { throw "No está ssis\...\R2_Conteos_B.dtsx en el repositorio ($repositorio). Use -SoloVarianteA si no instalará la variante B." }
+}
 
 [DscLocalConfigurationManager()]
 Configuration InventarioLCM {
@@ -43,11 +48,13 @@ Configuration InventarioServidor {
             StartupType = 'Automatic'
             State       = 'Running'
         }
-        Service AgenteSql {
-            Name        = $servicioAgente
-            StartupType = 'Automatic'
-            State       = 'Running'
-            DependsOn   = '[Service]SqlServer'
+        if (-not $SoloVarianteA) {
+            Service AgenteSql {
+                Name        = $servicioAgente
+                StartupType = 'Automatic'
+                State       = 'Running'
+                DependsOn   = '[Service]SqlServer'
+            }
         }
 
         # ---- 2. Configuración de red de SQL Server (requiere reiniciar el servicio si cambia)
@@ -99,9 +106,11 @@ Configuration InventarioServidor {
         }
 
         # 4. Carpetas del ETL
-        $carpetas = 'Entrada\Catalogo', 'Entrada\Conteos', 'Entrada\ConteosB', 'Procesados', 'Errores',
-                    'Reportes', 'Respaldos', 'Archivo', 'Logs', 'Scripts', 'SSIS',
-                    'Comparacion\Archivos', 'Comparacion\Resultados'
+        $carpetas = 'Entrada\Catalogo', 'Entrada\Conteos', 'Procesados', 'Errores',
+                    'Reportes', 'Respaldos', 'Archivo', 'Logs', 'Scripts'
+        if (-not $SoloVarianteA) {
+            $carpetas += 'Entrada\ConteosB', 'SSIS', 'Comparacion\Archivos', 'Comparacion\Resultados'
+        }
         foreach ($c in $carpetas) {
             $nombre = 'Carpeta_' + ($c -replace '\\', '_')
             File $nombre {
@@ -140,14 +149,16 @@ Configuration InventarioServidor {
             Ensure          = 'Present'
             DependsOn       = '[File]Carpeta_Scripts'
         }
-        File PaqueteSSIS {
-            SourcePath      = $paquete.FullName
-            DestinationPath = Join-Path $RaizETL 'SSIS\R2_Conteos_B.dtsx'
-            Type            = 'File'
-            Checksum        = 'SHA-256'
-            MatchSource     = $true
-            Ensure          = 'Present'
-            DependsOn       = '[File]Carpeta_SSIS'
+        if (-not $SoloVarianteA) {
+            File PaqueteSSIS {
+                SourcePath      = $paquete.FullName
+                DestinationPath = Join-Path $RaizETL 'SSIS\R2_Conteos_B.dtsx'
+                Type            = 'File'
+                Checksum        = 'SHA-256'
+                MatchSource     = $true
+                Ensure          = 'Present'
+                DependsOn       = '[File]Carpeta_SSIS'
+            }
         }
 
         # 6. Visor de eventos
@@ -215,7 +226,7 @@ if ($redCambia) {
     # El modo de autenticación y TCP solo se leen al iniciar SQL Server
     Write-Host "Cambió la configuración de red de SQL Server: reiniciando $servicioSql..." -ForegroundColor Cyan
     Restart-Service $servicioSql -Force
-    Start-Service $servicioAgente
+    if (-not $SoloVarianteA) { Start-Service $servicioAgente }
 }
 
 Write-Host "`nResultado después de aplicar:" -ForegroundColor Cyan

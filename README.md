@@ -94,7 +94,7 @@ cd C:\InventarioDB_scripts\etl
 **Paso 6. Instalar la variante B (SSIS).**
 1. Publique el paquete:
    ```powershell
-   .\Preparar_VarianteB.ps1 -Paquete "C:\InventarioDB_scripts\ssis\InventarioSSIS\R2_Conteos_B.dtsx"
+   .\Preparar_VarianteB.ps1 -Paquete "C:\InventarioDB_scripts\ssis\R2_Conteos_B.dtsx"
    ```
 2. En SSMS abra `scripts\17b_trabajo_agente_ssis.sql` y escriba la contraseña de `svc_etl` en `@Clave`.
 3. Ejecute con F5.
@@ -137,6 +137,28 @@ cd C:\InventarioDB_scripts\dsc
    ```
 2. Si la IP del servidor cambió, corrija la línea `set SERVIDOR=` de `Instalar.cmd` antes de empaquetar.
 3. Siga las instrucciones de `cliente\LEEME.txt` en cada PC.
+
+## 3b. Instalación solo con la variante A (operación en una sucursal)
+
+Para operar el inventario en una sucursal se usa solo la variante A (PowerShell, T-SQL y el Programador de
+tareas), que no necesita el Agente ni SSIS. La edición Developer **no** está permitida en producción; use
+**SQL Server 2025 Express** (gratuita, base de hasta 50 GB) o una licencia Standard.
+
+Si el servidor ya tiene otra instancia de SQL Server (por ejemplo, la de CONTPAQi), **no** instale
+InventarioDB en ella: instale una instancia nueva y nunca pase el nombre de la otra a `-Instancia`.
+
+Cambios respecto a la sección 3:
+
+| Paso | Qué cambia |
+|---|---|
+| 1 | Instale **Express** como **instancia predeterminada** (MSSQLSERVER), solo con el motor de base de datos. En el tipo de instalación elija *Realizar una nueva instalación*, no *Agregar características* a la instancia existente |
+| 4 | `00_reconstruir_base.sql` se conecta solo a `localhost` (variable `Servidor`) y se detiene si la instancia no es MSSQLSERVER |
+| 6 | **Se omite** (no se ejecutan `Preparar_VarianteB.ps1` ni `17b_trabajo_agente_ssis.sql`) |
+| 7 | `.\InventarioServidor_DSC.ps1 -SoloVarianteA -Accion Aplicar` y después `.\InventarioServidor_DSC.ps1 -SoloVarianteA` |
+| 8 | En `19_verificar_instalacion.sql` la credencial, el proxy y el trabajo del Agente salen **NO APLICA**. Pruebe también la rutina 4: `Start-ScheduledTask -TaskPath '\InventarioETL\' -TaskName 'R4 - Respaldo y mantenimiento'` |
+
+En Express, la rutina 4 y `20a` respaldan sin compresión (Express no la admite); en las demás ediciones
+siguen comprimiendo.
 
 ## 4. Prueba de reconstrucción en el mismo servidor sin perder datos
 
@@ -209,7 +231,7 @@ El repositorio se creó con `Iniciar_Repositorio.ps1`, con un commit y una etiqu
 | Valor | Dónde se ajusta |
 |---|---|
 | Nombre del servidor | Automático: los scripts usan `SERVERPROPERTY('MachineName')` y `$env:COMPUTERNAME` |
-| Instancia de SQL Server | Parámetro `-Instancia` de `15a_preparar_servidor_red.ps1` y de `InventarioServidor_DSC.ps1` |
+| Instancia de SQL Server | Parámetro `-Instancia` de `15a_preparar_servidor_red.ps1` y de `InventarioServidor_DSC.ps1`; variable `Servidor` de `00_reconstruir_base.sql` |
 | Carpeta del ETL (`C:\InventarioETL`) | Variable de entorno `INVENTARIOETL_RAIZ` y parámetro `-RaizETL` de DSC |
 | Carpeta del repositorio | Variable `Carpeta` de `00_reconstruir_base.sql` |
 | Áreas, secciones y usuarios iniciales | `scripts\04_datos_iniciales.sql` |

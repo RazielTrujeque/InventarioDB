@@ -43,14 +43,15 @@ BEGIN
     SET @Archivo = CONCAT(@Carpeta, CASE WHEN RIGHT(@Carpeta, 1) = N'\' THEN N'' ELSE N'\' END,
                           N'InventarioDB_', @TipoUsado, N'_', FORMAT(SYSDATETIME(), 'yyyyMMdd_HHmmss'), N'.bak');
 
-    IF @TipoUsado = 'COMPLETO'
-        BACKUP DATABASE InventarioDB TO DISK = @Archivo
-            WITH INIT, CHECKSUM, COMPRESSION,
-                 NAME = N'InventarioDB - respaldo completo (rutina 4)';
-    ELSE
-        BACKUP DATABASE InventarioDB TO DISK = @Archivo
-            WITH DIFFERENTIAL, INIT, CHECKSUM, COMPRESSION,
-                 NAME = N'InventarioDB - respaldo diferencial (rutina 4)';
+    -- La edición Express no admite respaldos comprimidos (EngineEdition = 4): ahí se respalda sin COMPRESSION
+    DECLARE @Nombre NVARCHAR(128) = CASE @TipoUsado WHEN 'COMPLETO' THEN N'InventarioDB - respaldo completo (rutina 4)'
+                                                     ELSE N'InventarioDB - respaldo diferencial (rutina 4)' END,
+            @sql    NVARCHAR(MAX) = N'BACKUP DATABASE InventarioDB TO DISK = @Archivo WITH '
+                                  + CASE @TipoUsado WHEN 'DIFERENCIAL' THEN N'DIFFERENTIAL, ' ELSE N'' END
+                                  + N'INIT, CHECKSUM, '
+                                  + CASE WHEN CAST(SERVERPROPERTY('EngineEdition') AS INT) = 4 THEN N'' ELSE N'COMPRESSION, ' END
+                                  + N'NAME = @Nombre;';
+    EXEC sys.sp_executesql @sql, N'@Archivo NVARCHAR(400), @Nombre NVARCHAR(128)', @Archivo = @Archivo, @Nombre = @Nombre;
 END;
 GO
 

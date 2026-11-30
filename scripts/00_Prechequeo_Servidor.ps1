@@ -144,12 +144,13 @@ Write-Seccion '6. Firewall y perfil de red'
 Get-NetConnectionProfile | Select-Object InterfaceAlias, Name, NetworkCategory | Format-Table -AutoSize | Out-Host
 $reglas = Get-NetFirewallRule -Direction Inbound -ErrorAction SilentlyContinue |
     Where-Object { $_.DisplayName -match 'SQL|COMPAC|CONTPAQ|1433|1434|Inventario' }
-foreach ($r in $reglas) {
+$filasFirewall = foreach ($r in $reglas) {
     $p = $r | Get-NetFirewallPortFilter
     $a = $r | Get-NetFirewallApplicationFilter
     [pscustomobject]@{ Regla = $r.DisplayName; Activa = $r.Enabled; Accion = $r.Action; Perfil = $r.Profile
                        Protocolo = $p.Protocol; Puerto = ($p.LocalPort -join ','); Programa = $a.Program }
-} | Format-Table -AutoSize -Wrap | Out-Host
+}
+$filasFirewall | Format-Table -AutoSize -Wrap | Out-Host
 if (@(Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public').Count -gt 0) {
     Add-Hallazgo ATENCION 'Hay una red marcada como Publica: la regla del repositorio (Dominio/Privado) no deja pasar conexiones ahi. NO la cambie sin revisar como entran hoy las PCs de CONTPAQi.'
 }

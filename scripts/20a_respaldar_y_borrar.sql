@@ -20,9 +20,14 @@ BEGIN
 END;
 
 BEGIN TRY
-    BACKUP DATABASE InventarioDB TO DISK = @Archivo
-        WITH COPY_ONLY, INIT, CHECKSUM, COMPRESSION, STATS = 25,
-             NAME = N'InventarioDB antes de la prueba de reproducibilidad';
+    IF CAST(SERVERPROPERTY('EngineEdition') AS INT) = 4          -- Express: sin compresión
+        BACKUP DATABASE InventarioDB TO DISK = @Archivo
+            WITH COPY_ONLY, INIT, CHECKSUM, STATS = 25,
+                 NAME = N'InventarioDB antes de la prueba de reproducibilidad';
+    ELSE
+        BACKUP DATABASE InventarioDB TO DISK = @Archivo
+            WITH COPY_ONLY, INIT, CHECKSUM, COMPRESSION, STATS = 25,
+                 NAME = N'InventarioDB antes de la prueba de reproducibilidad';
     RESTORE VERIFYONLY FROM DISK = @Archivo WITH CHECKSUM;
     PRINT N'Respaldo creado y verificado: ' + @Archivo;
 END TRY

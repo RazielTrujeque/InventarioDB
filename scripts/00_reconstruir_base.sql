@@ -1,7 +1,14 @@
 ﻿-- Actividad 8: reconstruir la base COMPLETA con un solo script
 -- Ejecutar en SSMS con Consulta > Modo SQLCMD.
 :setvar Carpeta "C:\InventarioDB_scripts\scripts"
+-- Instancia donde se crea la base. localhost = instancia predeterminada (MSSQLSERVER) de este equipo.
+-- Así se ejecuta ahí aunque la ventana de SSMS esté conectada a otra instancia (por ejemplo, la de CONTPAQi).
+:setvar Servidor "localhost"
 :on error exit
+:connect $(Servidor)
+IF @@SERVICENAME <> N'MSSQLSERVER' AND N'$(Servidor)' = N'localhost'
+    RAISERROR(N'Conectado a una instancia inesperada; revise la variable Servidor.', 16, 1);
+GO
 
 PRINT N'==== 01 Base de datos';
 :r "$(Carpeta)\01_crear_base_datos.sql"

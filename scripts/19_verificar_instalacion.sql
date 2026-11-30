@@ -108,8 +108,15 @@ ORDER BY o.name;                                                       -- debe s
 
 /* 3. Seguridad, Agente y datos iniciales ------------------------------------- */
 DECLARE @svc sysname = CAST(SERVERPROPERTY('MachineName') AS sysname) + N'\svc_etl';
-SELECT Revision, CASE WHEN Cumple = 1 THEN 'OK' ELSE 'FALTA' END AS Estado
-FROM (VALUES
+-- 1 = se instaló la variante B (SSIS y Agente). En Express no existe el Agente, así que vale 0.
+-- Si instala solo la variante A en otra edición, cámbielo a 0.
+DECLARE @ConVarianteB BIT = CASE WHEN CAST(SERVERPROPERTY('EngineEdition') AS INT) = 4 THEN 0 ELSE 1 END;
+SELECT Revision,
+       CASE WHEN Aplica = 0 THEN 'NO APLICA (solo variante A)' WHEN Cumple = 1 THEN 'OK' ELSE 'FALTA' END AS Estado
+FROM (SELECT Revision, Cumple,
+             CASE WHEN Revision IN (N'Credencial cred_svc_etl', N'Proxy Proxy_ETL con subsistema SSIS',
+                                    N'Trabajo del Agente de la variante B') THEN @ConVarianteB ELSE 1 END AS Aplica
+      FROM (VALUES
     (N'Login de Windows ' + @svc,                       CASE WHEN SUSER_ID(@svc) IS NOT NULL THEN 1 ELSE 0 END),
     (N'Usuario svc_etl en el rol rol_etl',               IS_ROLEMEMBER(N'rol_etl', N'svc_etl')),
     (N'Modo de autenticación mixto',                     CASE WHEN SERVERPROPERTY('IsIntegratedSecurityOnly') = 0 THEN 1 ELSE 0 END),
@@ -126,7 +133,7 @@ FROM (VALUES
     (N'Áreas y secciones iniciales',                     CASE WHEN (SELECT COUNT(*) FROM dbo.Secciones) >= 7 THEN 1 ELSE 0 END),
     (N'Usuario sistema_etl y un ADMINISTRADOR activo',   CASE WHEN EXISTS (SELECT 1 FROM dbo.Usuarios WHERE NombreUsuario = N'sistema_etl')
                                                                AND EXISTS (SELECT 1 FROM dbo.Usuarios WHERE Rol = 'ADMINISTRADOR' AND Activo = 1) THEN 1 ELSE 0 END)
-) AS r (Revision, Cumple);
+) AS r0 (Revision, Cumple)) AS r;
 
 /* 4. Huella de la estructura ------------------------------------------------- */
 -- Se usan solo definiciones y columnas (no nombres generados por el sistema ni fechas)
