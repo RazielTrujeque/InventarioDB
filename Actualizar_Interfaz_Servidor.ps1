@@ -33,6 +33,10 @@ Write-Host 'Acceso directo "Inventario" actualizado en el escritorio.'
 # 3. Instalador para las terminales (ya trae la IP de la sucursal)
 & "$repo\cliente\Empaquetar_Cliente.ps1"
 
-# 4. Comprobar que la configuración del servidor sigue en orden
-Write-Host "`nDSC (debe decir True):" -NoNewline
-Write-Host " $((Test-DscConfiguration -Detailed).InDesiredState)"
+# 4. Comprobar la configuración DSC, si este servidor tiene una aplicada
+try {
+    $dsc = (Test-DscConfiguration -Detailed -ErrorAction Stop).InDesiredState
+    Write-Host "`nDSC (debe decir True): $dsc"
+} catch {
+    Write-Host "`nDSC: este servidor no tiene configuración DSC aplicada (no afecta a la interfaz)." -ForegroundColor Yellow
+}

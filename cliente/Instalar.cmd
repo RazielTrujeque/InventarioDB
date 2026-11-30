@@ -2,7 +2,7 @@
 setlocal
 rem ==========================================================================
 rem  Instalar o actualizar la aplicacion Inventario en esta PC (doble clic).
-rem  Si la IP del servidor cambia, corrija la linea siguiente:
+rem  Empaquetar_Cliente.ps1 pone aqui la IP del servidor donde se arma el zip:
 set SERVIDOR=192.168.1.145
 rem ==========================================================================
 title Instalar Inventario

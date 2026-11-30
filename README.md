@@ -1,4 +1,4 @@
-﻿# InventarioDB: inventario físico con ETL automatizado
+# InventarioDB: inventario físico con ETL automatizado
 
 Proyecto **Interoperabilidad y automatización en BD** (UABC FCQI, 2026-2).
 Autor: José Raziel Trujeque Castor.
@@ -135,7 +135,7 @@ cd C:\InventarioDB_scripts\dsc
    cd C:\InventarioDB_scripts\cliente
    .\Empaquetar_Cliente.ps1
    ```
-2. Si la IP del servidor cambió, corrija la línea `set SERVIDOR=` de `Instalar.cmd` antes de empaquetar.
+2. Ejecútelo en el servidor: el zip queda con la IP de ese servidor (para otra dirección: `-Servidor 192.168.x.x`).
 3. Siga las instrucciones de `cliente\LEEME.txt` en cada PC.
 
 ## 3b. Instalación solo con la variante A (operación en una sucursal)
@@ -162,6 +162,17 @@ la bitácora; conserva unidades, áreas, secciones y usuarios).
 
 En Express, la rutina 4 y `20a` respaldan sin compresión (Express no la admite); en las demás ediciones
 siguen comprimiendo.
+
+## 3c. Actualizar la interfaz en un servidor ya instalado
+
+Después de bajar la versión nueva del repositorio a `C:\InventarioDB_scripts`, ejecute como administrador
+`.\Actualizar_Interfaz_Servidor.ps1`. Copia los scripts a `C:\InventarioETL\Scripts`, crea `Inventario.exe`
+(abre la aplicación sin la ventana de PowerShell), actualiza el acceso directo y arma `cliente\Inventario_Cliente.zip`
+con la IP del servidor. No toca la base de datos ni las tareas programadas. En cada PC cliente basta con volver a
+ejecutar `Instalar.cmd` del zip nuevo.
+
+El catálogo puede tomarse directo de CONTPAQi (solo lectura) con `etl\Exportar_Catalogo_CONTPAQi.ps1`
+(`-Instancia`, `-BaseEmpresa`, `-UsuarioSql`, `-Cargar`, `-IncluirInactivos`).
 
 ## 4. Prueba de reconstrucción en el mismo servidor sin perder datos
 
@@ -238,4 +249,4 @@ El repositorio se creó con `Iniciar_Repositorio.ps1`, con un commit y una etiqu
 | Carpeta del ETL (`C:\InventarioETL`) | Variable de entorno `INVENTARIOETL_RAIZ` y parámetro `-RaizETL` de DSC |
 | Carpeta del repositorio | Variable `Carpeta` de `00_reconstruir_base.sql` |
 | Áreas, secciones y usuarios iniciales | `scripts\04_datos_iniciales.sql` |
-| IP del servidor para los clientes | `cliente\Instalar.cmd` |
+| IP del servidor para los clientes | Automática al ejecutar `cliente\Empaquetar_Cliente.ps1` en el servidor (o parámetro `-Servidor`) |
