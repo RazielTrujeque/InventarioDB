@@ -1,5 +1,5 @@
 # InventarioDB - huellas SHA-256 de los archivos del repositorio
-# Generado el 2026-11-29 22:16 en DESKTOP-VNV8QCD
+# Generado el 2026-11-29 22:28 en DESKTOP-VNV8QCD
 # Comprobar en otro equipo: .\Verificar_Repositorio.ps1 -Comparar
 6671150E4010C1B30FCD3BE6C06CB47A1927455984FBBDD4264DD28763B37812  .gitattributes
 B8244619D38583DD3DE7D827B5D53EB318A7998526BFB40E9499B7B6CC815338  .gitignore
