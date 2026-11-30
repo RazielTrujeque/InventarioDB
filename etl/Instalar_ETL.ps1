@@ -13,8 +13,8 @@ foreach ($c in $carpetas) {
 Write-Host "Carpetas creadas en $Raiz"
 
 # 2) Scripts
-Get-ChildItem -Path $PSScriptRoot -Filter '*.ps1' |
-    Where-Object { $_.Name -ne 'Instalar_ETL.ps1' } |
+Get-ChildItem -Path $PSScriptRoot -File |
+    Where-Object { $_.Extension -in '.ps1', '.ico' -and $_.Name -ne 'Instalar_ETL.ps1' } |
     Copy-Item -Destination (Join-Path $Raiz 'Scripts') -Force
 Write-Host 'Scripts copiados a' (Join-Path $Raiz 'Scripts')
 
@@ -99,13 +99,21 @@ Write-Host "Permiso para iniciar las tareas otorgado a $([Security.Principal.Win
 # 6) Acceso directo a la interfaz en el escritorio de todos los usuarios
 $app = Join-Path $Raiz 'Scripts\InventarioApp.ps1'
 if (Test-Path $app) {
+    # Lanzador Inventario.exe: abre la aplicación sin la ventana negra de PowerShell
+    $lanzador = & (Join-Path $PSScriptRoot 'Crear_Lanzador.ps1') -Carpeta (Join-Path $Raiz 'Scripts')
+    $icono = Join-Path $Raiz 'Scripts\Inventario.ico'
     $wsh = New-Object -ComObject WScript.Shell
     $acceso = $wsh.CreateShortcut((Join-Path $env:PUBLIC 'Desktop\Inventario.lnk'))
-    $acceso.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-    $acceso.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$app`""
+    if ($lanzador) {
+        $acceso.TargetPath = $lanzador
+        $acceso.Arguments = ''
+    } else {
+        $acceso.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $acceso.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$app`""
+    }
     $acceso.WorkingDirectory = Join-Path $Raiz 'Scripts'
-    $acceso.IconLocation = "$env:SystemRoot\System32\imageres.dll,165"
-    $acceso.Description = 'Inventario: catálogo, captura de conteos y consulta'
+    $acceso.IconLocation = if (Test-Path $icono) { "$icono,0" } else { "$env:SystemRoot\System32\imageres.dll,165" }
+    $acceso.Description = 'Control de Inventario: catálogo, captura de conteos y consulta'
     $acceso.Save()
     Write-Host 'Acceso directo "Inventario" creado en el escritorio'
 }

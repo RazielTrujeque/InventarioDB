@@ -1,9 +1,9 @@
-﻿INVENTARIO - INSTALACIÓN EN OTRAS PCs DE LA RED
+﻿CONTROL DE INVENTARIO - INSTALACIÓN EN OTRAS PCs DE LA RED
 ================================================
 
 ANTES DE EMPEZAR
-- La PC debe estar conectada a la misma red que el servidor (192.168.0.x).
-- El servidor (SERVER-RAZIEL, 192.168.0.129) debe estar encendido.
+- La PC debe estar conectada a la misma red que el servidor del negocio.
+- El servidor del inventario debe estar encendido.
 - Pida al administrador su usuario y contraseña de la aplicación.
 - No se necesita ser administrador de la PC.
 
@@ -18,8 +18,7 @@ INSTALAR (o ACTUALIZAR a una versión nueva)
 6. Abra el icono "Inventario" del escritorio.
 
 INICIAR SESIÓN
-- Servidor: 192.168.0.129 (ya viene escrito).
-- Deje SIN marcar "Usar mi cuenta de Windows".
+- El servidor ya viene configurado: solo escriba su usuario y contraseña.
 - Escriba su usuario (ej. frazo) y su contraseña > Entrar.
 - Para cambiar su contraseña: abajo a la derecha "Mi cuenta" > "Cambiar mi contraseña".
 - Si la PC la usan varias personas: "Mi cuenta" > "Cerrar sesión" al terminar.
@@ -47,4 +46,6 @@ CONTENIDO DEL PAQUETE
   Instalar_Cliente.ps1  instalador (lo usa Instalar.cmd)
   InventarioApp.ps1     la aplicación
   ETL_Comun.ps1         funciones que usa la aplicación
+  Crear_Lanzador.ps1    crea Inventario.exe para abrir sin ventana negra
+  Inventario.ico        icono de la aplicación
   LEEME.txt             este archivo

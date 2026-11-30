@@ -12,6 +12,14 @@ foreach ($archivo in 'InventarioApp.ps1', 'ETL_Comun.ps1') {
     Copy-Item $origen $destino -Force
     Unblock-File (Join-Path $destino $archivo)          # quita la marca de "descargado de internet"
 }
+# Icono y lanzador (opcionales: sin ellos la aplicación funciona igual)
+foreach ($archivo in 'Inventario.ico', 'Crear_Lanzador.ps1') {
+    $origen = Join-Path $PSScriptRoot $archivo
+    if (Test-Path $origen) {
+        Copy-Item $origen $destino -Force
+        Unblock-File (Join-Path $destino $archivo)
+    }
+}
 if ($actualizacion) { Write-Host "Programa ACTUALIZADO en $destino" } else { Write-Host "Programa instalado en $destino" }
 
 # 2. Configuración de conexión (sin contraseñas): %APPDATA%\InventarioDB\conexion.json
@@ -25,13 +33,23 @@ try { if (Test-Path $archivoCfg) { $usuarioAnterior = [string](Get-Content $arch
 Write-Host "Servidor configurado: $Servidor"
 
 # 3. Acceso directo en el escritorio del usuario
+#    Con Inventario.exe la aplicación abre sin la ventana negra de PowerShell
+$lanzador = $null
+$creador = Join-Path $destino 'Crear_Lanzador.ps1'
+if (Test-Path $creador) { $lanzador = & $creador -Carpeta $destino }
+$icono = Join-Path $destino 'Inventario.ico'
 $wsh = New-Object -ComObject WScript.Shell
 $acceso = $wsh.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Inventario.lnk'))
-$acceso.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$acceso.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$destino\InventarioApp.ps1`""
+if ($lanzador) {
+    $acceso.TargetPath = $lanzador
+    $acceso.Arguments = ''
+} else {
+    $acceso.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+    $acceso.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$destino\InventarioApp.ps1`""
+}
 $acceso.WorkingDirectory = $destino
-$acceso.IconLocation = "$env:SystemRoot\System32\imageres.dll,165"
-$acceso.Description = 'Inventario: captura de conteos y consulta'
+$acceso.IconLocation = if (Test-Path $icono) { "$icono,0" } else { "$env:SystemRoot\System32\imageres.dll,165" }
+$acceso.Description = 'Control de Inventario: captura de conteos y consulta'
 $acceso.Save()
 Write-Host 'Acceso directo "Inventario" creado en el escritorio.'
 

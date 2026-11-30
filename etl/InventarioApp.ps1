@@ -5,6 +5,24 @@ Add-Type -AssemblyName System.Drawing
 
 . "$PSScriptRoot\ETL_Comun.ps1"
 
+# Apariencia: colores de la aplicación e icono (si falta el .ico, se usa el de Windows)
+$Script:Tema = @{
+    Primario       = [System.Drawing.Color]::FromArgb(31, 78, 140)
+    PrimarioOscuro = [System.Drawing.Color]::FromArgb(22, 58, 107)
+    Texto          = [System.Drawing.Color]::FromArgb(33, 37, 41)
+    TextoSuave     = [System.Drawing.Color]::FromArgb(108, 117, 125)
+    Borde          = [System.Drawing.Color]::FromArgb(200, 208, 220)
+    Linea          = [System.Drawing.Color]::FromArgb(228, 232, 238)
+    Encabezado     = [System.Drawing.Color]::FromArgb(234, 239, 246)
+    Seleccion      = [System.Drawing.Color]::FromArgb(205, 224, 247)
+    Hover          = [System.Drawing.Color]::FromArgb(232, 240, 250)
+    Deshabilitado  = [System.Drawing.Color]::FromArgb(226, 229, 234)
+}
+$Script:NombreApp = 'Control de Inventario'
+$Script:RutaIcono = Join-Path $PSScriptRoot 'Inventario.ico'
+$Script:IconoApp = $null
+try { if (Test-Path $Script:RutaIcono) { $Script:IconoApp = New-Object System.Drawing.Icon $Script:RutaIcono } } catch { }
+
 $Inv = [System.Globalization.CultureInfo]::InvariantCulture
 $Script:ArchivoCatalogo = $null
 $Script:Producto = $null
@@ -52,7 +70,36 @@ function New-Boton {
     $c.Text = $Texto
     $c.Location = New-Object System.Drawing.Point($X, $Y)
     $c.Size = New-Object System.Drawing.Size($Ancho, $Alto)
+    $c.FlatStyle = 'Flat'
+    $c.UseVisualStyleBackColor = $false
+    $c.BackColor = [System.Drawing.Color]::White
+    $c.FlatAppearance.BorderColor = $Script:Tema.Borde
+    $c.FlatAppearance.MouseOverBackColor = $Script:Tema.Hover
+    $c.Cursor = [System.Windows.Forms.Cursors]::Hand
     return $c
+}
+
+# Botón de la acción principal (azul); se ve gris mientras está deshabilitado
+function Set-BotonPrincipal {
+    param($Boton)
+    $Boton.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
+    $Boton.FlatAppearance.MouseOverBackColor = $Script:Tema.PrimarioOscuro
+    $Boton.FlatAppearance.MouseDownBackColor = $Script:Tema.PrimarioOscuro
+    Update-BotonPrincipal $Boton
+    $Boton.Add_EnabledChanged({ Update-BotonPrincipal $this })
+}
+
+function Update-BotonPrincipal {
+    param($Boton)
+    if ($Boton.Enabled) {
+        $Boton.BackColor = $Script:Tema.Primario
+        $Boton.ForeColor = [System.Drawing.Color]::White
+        $Boton.FlatAppearance.BorderColor = $Script:Tema.Primario
+    } else {
+        $Boton.BackColor = $Script:Tema.Deshabilitado
+        $Boton.ForeColor = [System.Drawing.Color]::Gray
+        $Boton.FlatAppearance.BorderColor = $Script:Tema.Borde
+    }
 }
 
 function New-Texto {
@@ -89,6 +136,20 @@ function New-Rejilla {
     $g.AutoSizeColumnsMode = 'DisplayedCells'
     $g.BackgroundColor = [System.Drawing.Color]::White
     $g.AlternatingRowsDefaultCellStyle.BackColor = [System.Drawing.Color]::FromArgb(246, 248, 252)
+    $g.BorderStyle = 'None'
+    $g.CellBorderStyle = 'SingleHorizontal'
+    $g.GridColor = $Script:Tema.Linea
+    $g.EnableHeadersVisualStyles = $false
+    $g.ColumnHeadersBorderStyle = 'Single'
+    $g.ColumnHeadersHeightSizeMode = 'DisableResizing'
+    $g.ColumnHeadersHeight = 30
+    $g.ColumnHeadersDefaultCellStyle.BackColor = $Script:Tema.Encabezado
+    $g.ColumnHeadersDefaultCellStyle.ForeColor = $Script:Tema.Texto
+    $g.ColumnHeadersDefaultCellStyle.SelectionBackColor = $Script:Tema.Encabezado
+    $g.ColumnHeadersDefaultCellStyle.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
+    $g.DefaultCellStyle.SelectionBackColor = $Script:Tema.Seleccion
+    $g.DefaultCellStyle.SelectionForeColor = $Script:Tema.Texto
+    $g.RowTemplate.Height = 26
     $g.Tag = @{ Ancha = $Ancha; Ocultas = $Ocultas }
     $g.Add_DataBindingComplete({ Set-FormatoRejilla $this })
     return $g
@@ -341,54 +402,124 @@ function Get-AppMensajeConexion {
     if ($n -eq 4060) { return 'La cuenta no tiene acceso a la base InventarioDB.' }
     if ($n -in 208, 2812, 4121) { return 'Faltan los scripts 14 y 15 en el servidor (no existe fn_UsuarioSesion).' }
     if ($n -in -1, 2, 26, 40, 53, 258, 10060, 10061, 11001) {
-        return "No se pudo llegar al servidor '$Servidor'. Revise el nombre o la IP, que el servidor esté encendido y que esta PC esté en la misma red."
+        return 'No se pudo conectar con el servidor del inventario. Revise que esta PC esté conectada a la red del negocio y que el servidor esté encendido.'
     }
     return $e.Message
 }
 
 $formLogin = New-Object System.Windows.Forms.Form
-$formLogin.Text = 'Inventario - Iniciar sesión'
+$formLogin.Text = "$($Script:NombreApp) - Iniciar sesión"
 $formLogin.FormBorderStyle = 'FixedDialog'
 $formLogin.MaximizeBox = $false
 $formLogin.MinimizeBox = $false
 $formLogin.StartPosition = 'CenterScreen'
-$formLogin.ClientSize = New-Object System.Drawing.Size(430, 286)
-$formLogin.Font = New-Object System.Drawing.Font('Segoe UI', 9)
+$formLogin.BackColor = [System.Drawing.Color]::White
+$formLogin.Font = New-Object System.Drawing.Font('Segoe UI', 9.5)
+if ($Script:IconoApp) { $formLogin.Icon = $Script:IconoApp }
 
-$lblLoginTitulo = New-Etiqueta 'InventarioDB' 20 12 390
-$lblLoginTitulo.Font = New-Object System.Drawing.Font('Segoe UI', 14, [System.Drawing.FontStyle]::Bold)
-$lblLoginTitulo.Height = 34
-$txtLoginServidor = New-Texto 130 60 270
-$chkLoginWindows = New-Casilla 'Usar mi cuenta de Windows (en el servidor)' 130 92 280
-$txtLoginUsuario = New-Texto 130 124 180
-$txtLoginContrasena = New-Texto 130 156 180
+# Encabezado: franja azul, icono, nombre y subtítulo
+$panLoginEncabezado = New-Object System.Windows.Forms.Panel
+$panLoginEncabezado.Dock = 'Top'
+$panLoginEncabezado.Height = 84
+$panLoginEncabezado.BackColor = [System.Drawing.Color]::White
+$franjaLogin = New-Object System.Windows.Forms.Panel
+$franjaLogin.Dock = 'Top'
+$franjaLogin.Height = 5
+$franjaLogin.BackColor = $Script:Tema.Primario
+$panLoginEncabezado.Controls.Add($franjaLogin)
+if ($Script:IconoApp) {
+    $picLogin = New-Object System.Windows.Forms.PictureBox
+    $picLogin.SizeMode = 'Zoom'
+    $picLogin.Location = New-Object System.Drawing.Point(26, 20)
+    $picLogin.Size = New-Object System.Drawing.Size(48, 48)
+    try { $picLogin.Image = (New-Object System.Drawing.Icon($Script:RutaIcono, 48, 48)).ToBitmap() } catch { }
+    $panLoginEncabezado.Controls.Add($picLogin)
+}
+$lblLoginTitulo = New-Object System.Windows.Forms.Label
+$lblLoginTitulo.Text = $Script:NombreApp
+$lblLoginTitulo.AutoSize = $true
+$lblLoginTitulo.Location = New-Object System.Drawing.Point(86, 20)
+$lblLoginTitulo.ForeColor = $Script:Tema.PrimarioOscuro
+$lblLoginTitulo.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 15)
+$lblLoginSubtitulo = New-Object System.Windows.Forms.Label
+$lblLoginSubtitulo.Text = 'Inicie sesión con su usuario y contraseña'
+$lblLoginSubtitulo.AutoSize = $true
+$lblLoginSubtitulo.Location = New-Object System.Drawing.Point(88, 50)
+$lblLoginSubtitulo.ForeColor = $Script:Tema.TextoSuave
+$lineaLogin = New-Object System.Windows.Forms.Panel
+$lineaLogin.Location = New-Object System.Drawing.Point(0, 83)
+$lineaLogin.Size = New-Object System.Drawing.Size(600, 1)
+$lineaLogin.BackColor = $Script:Tema.Linea
+$panLoginEncabezado.Controls.AddRange(@($lblLoginTitulo, $lblLoginSubtitulo, $lineaLogin))
+
+# Campos (la posición vertical la calcula Set-LoginDiseno)
+$lblLoginServidor = New-Etiqueta 'Servidor:' 28 0 100
+$txtLoginServidor = New-Texto 132 0 270
+$chkLoginWindows = New-Casilla 'Usar mi cuenta de Windows' 132 0 270
+$lblLoginUsuario = New-Etiqueta 'Usuario:' 28 0 100
+$txtLoginUsuario = New-Texto 132 0 270
+$lblLoginContrasena = New-Etiqueta 'Contraseña:' 28 0 100
+$txtLoginContrasena = New-Texto 132 0 270
 $txtLoginContrasena.UseSystemPasswordChar = $true
-$lblLoginMsg = New-Mensaje 20 190 390 44
+$lblLoginMsg = New-Mensaje 28 0 380 40
 $lblLoginMsg.ForeColor = [System.Drawing.Color]::Firebrick
-$btnLoginEntrar = New-Boton 'Entrar' 210 242 95 32
-$btnLoginSalir = New-Boton 'Salir' 315 242 95 32
+$btnLoginEntrar = New-Boton 'Entrar' 202 0 96 34
+$btnLoginSalir = New-Boton 'Salir' 306 0 96 34
 $btnLoginSalir.DialogResult = 'Cancel'
-$formLogin.Controls.AddRange(@($lblLoginTitulo,
-    (New-Etiqueta 'Servidor:' 20 60), $txtLoginServidor, $chkLoginWindows,
-    (New-Etiqueta 'Usuario:' 20 124), $txtLoginUsuario,
-    (New-Etiqueta 'Contraseña:' 20 156), $txtLoginContrasena,
-    $lblLoginMsg, $btnLoginEntrar, $btnLoginSalir))
+Set-BotonPrincipal $btnLoginEntrar
+$lnkLoginServidor = New-Object System.Windows.Forms.LinkLabel
+$lnkLoginServidor.AutoSize = $true
+$lnkLoginServidor.Location = New-Object System.Drawing.Point(26, 0)
+$lnkLoginServidor.LinkColor = $Script:Tema.TextoSuave
+$lnkLoginServidor.ActiveLinkColor = $Script:Tema.Primario
+$lnkLoginServidor.LinkBehavior = 'HoverUnderline'
+$lnkLoginServidor.Font = New-Object System.Drawing.Font('Segoe UI', 8.5)
+$formLogin.Controls.AddRange(@($panLoginEncabezado,
+    $lblLoginServidor, $txtLoginServidor, $chkLoginWindows,
+    $lblLoginUsuario, $txtLoginUsuario, $lblLoginContrasena, $txtLoginContrasena,
+    $lblLoginMsg, $btnLoginEntrar, $btnLoginSalir, $lnkLoginServidor))
 $formLogin.AcceptButton = $btnLoginEntrar
 $formLogin.CancelButton = $btnLoginSalir
 
 $cfgLogin = Read-AppConexion
 $txtLoginServidor.Text = $cfgLogin.Servidor
 $txtLoginUsuario.Text = $cfgLogin.Usuario
-$chkLoginWindows.Checked = $cfgLogin.UsarWindows
+# La cuenta de Windows solo sirve en el servidor; en las demás PCs la opción ni se muestra
+$chkLoginWindows.Visible = $Script:EsServidor
+$chkLoginWindows.Checked = $Script:EsServidor -and $cfgLogin.UsarWindows
+# El servidor (nombre o IP) queda oculto; solo se muestra si falta o si se pide con el enlace
+$Script:LoginMostrarServidor = -not $cfgLogin.Servidor
+
+function Set-LoginDiseno {
+    $y = 104
+    $lblLoginServidor.Visible = $Script:LoginMostrarServidor
+    $txtLoginServidor.Visible = $Script:LoginMostrarServidor
+    if ($Script:LoginMostrarServidor) { $lblLoginServidor.Top = $y + 1; $txtLoginServidor.Top = $y; $y += 38 }
+    if ($Script:EsServidor) { $chkLoginWindows.Top = $y; $y += 32 }
+    $lblLoginUsuario.Top = $y + 1; $txtLoginUsuario.Top = $y; $y += 38
+    $lblLoginContrasena.Top = $y + 1; $txtLoginContrasena.Top = $y; $y += 40
+    $lblLoginMsg.Top = $y; $y += 44
+    $btnLoginEntrar.Top = $y; $btnLoginSalir.Top = $y
+    $lnkLoginServidor.Top = $y + 9
+    $lnkLoginServidor.Text = if ($Script:LoginMostrarServidor) { 'Ocultar conexión' } else { 'Configurar conexión' }
+    $formLogin.ClientSize = New-Object System.Drawing.Size(430, ($y + 54))
+}
 
 function Update-LoginModo {
     $txtLoginUsuario.Enabled = -not $chkLoginWindows.Checked
     $txtLoginContrasena.Enabled = -not $chkLoginWindows.Checked
 }
+Set-LoginDiseno
 Update-LoginModo
 $chkLoginWindows.Add_CheckedChanged({ Update-LoginModo })
+$lnkLoginServidor.Add_LinkClicked({
+    $Script:LoginMostrarServidor = -not $Script:LoginMostrarServidor
+    Set-LoginDiseno
+    if ($Script:LoginMostrarServidor) { $txtLoginServidor.Focus() }
+})
 $formLogin.Add_Shown({
-    if ($chkLoginWindows.Checked) { $btnLoginEntrar.Focus() }
+    if ($Script:LoginMostrarServidor -and -not $txtLoginServidor.Text) { $txtLoginServidor.Focus() }
+    elseif ($chkLoginWindows.Checked) { $btnLoginEntrar.Focus() }
     elseif ($txtLoginUsuario.Text) { $txtLoginContrasena.Focus() }
     else { $txtLoginUsuario.Focus() }
 })
@@ -398,12 +529,15 @@ $btnLoginEntrar.Add_Click({
     $windows = $chkLoginWindows.Checked
     $usuario = $txtLoginUsuario.Text.Trim().ToLower()
     $lblLoginMsg.ForeColor = [System.Drawing.Color]::Firebrick
-    if (-not $servidor) { $lblLoginMsg.Text = 'Escriba el nombre o la IP del servidor.'; return }
+    if (-not $servidor) {
+        $Script:LoginMostrarServidor = $true; Set-LoginDiseno; $txtLoginServidor.Focus()
+        $lblLoginMsg.Text = 'Escriba el nombre o la IP del servidor (se lo indica el administrador).'; return
+    }
     if (-not $windows -and (-not $usuario -or -not $txtLoginContrasena.Text)) {
         $lblLoginMsg.Text = 'Escriba su usuario y contraseña.'; return
     }
     $lblLoginMsg.ForeColor = [System.Drawing.Color]::DimGray
-    $lblLoginMsg.Text = "Conectando con $servidor…"
+    $lblLoginMsg.Text = 'Conectando…'
     $formLogin.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
     [System.Windows.Forms.Application]::DoEvents()
     try {
@@ -490,6 +624,7 @@ function Format-AppResultadoLote {
 function Show-CambioContrasena {
     $f = New-Object System.Windows.Forms.Form
     $f.Text = 'Cambiar mi contraseña'
+    if ($Script:IconoApp) { $f.Icon = $Script:IconoApp }
     $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
     $f.StartPosition = 'CenterParent'
     $f.ClientSize = New-Object System.Drawing.Size(380, 196)
@@ -540,7 +675,8 @@ function Set-AppSesionEnCombos {
 
 # -
 $form = New-Object System.Windows.Forms.Form
-$form.Text = "Inventario - InventarioDB - $($Script:Sesion.Nombre)"
+$form.Text = "$($Script:NombreApp) - $($Script:Sesion.Nombre)"
+if ($Script:IconoApp) { $form.Icon = $Script:IconoApp }
 # Tamaño cómodo para capturar, sin pasarse de la pantalla
 $areaPantalla = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.Size = New-Object System.Drawing.Size([Math]::Min(1300, $areaPantalla.Width), [Math]::Min(880, $areaPantalla.Height))
@@ -550,6 +686,7 @@ $form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
 
 $tabs = New-Object System.Windows.Forms.TabControl
 $tabs.Dock = 'Fill'
+$tabs.Padding = New-Object System.Drawing.Point(14, 5)      # pestañas más amplias
 $tabCat = New-Object System.Windows.Forms.TabPage; $tabCat.Text = '1. Catálogo'
 $tabCap = New-Object System.Windows.Forms.TabPage; $tabCap.Text = '2. Captura de conteos'
 $tabCon = New-Object System.Windows.Forms.TabPage; $tabCon.Text = '3. Consulta'
@@ -570,8 +707,32 @@ $itemCerrar = $menuCuenta.DropDownItems.Add('Cerrar sesión')
 [void]$barra.Items.Add($estado)
 [void]$barra.Items.Add($menuCuenta)
 
+# Banda superior con el nombre de la aplicación y quién está trabajando
+$encabezado = New-Object System.Windows.Forms.Panel
+$encabezado.Dock = 'Top'
+$encabezado.Height = 48
+$encabezado.BackColor = $Script:Tema.Primario
+$lblEncTitulo = New-Object System.Windows.Forms.Label
+$lblEncTitulo.Text = $Script:NombreApp
+$lblEncTitulo.AutoSize = $true
+$lblEncTitulo.Location = New-Object System.Drawing.Point(16, 11)
+$lblEncTitulo.ForeColor = [System.Drawing.Color]::White
+$lblEncTitulo.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 13)
+$lblEncUsuario = New-Object System.Windows.Forms.Label
+$lblEncUsuario.Dock = 'Right'
+$lblEncUsuario.AutoSize = $false
+$lblEncUsuario.Width = 460
+$lblEncUsuario.TextAlign = 'MiddleRight'
+$lblEncUsuario.Padding = New-Object System.Windows.Forms.Padding(0, 0, 18, 0)
+$lblEncUsuario.ForeColor = [System.Drawing.Color]::FromArgb(214, 226, 242)
+$rolVisible = if ($Script:Sesion.Windows) { 'Administrador' } else { (Get-Culture).TextInfo.ToTitleCase(([string]$Script:Sesion.Rol).ToLower()) }
+$lblEncUsuario.Text = "$($Script:Sesion.Nombre)  ·  $rolVisible"
+$encabezado.Controls.AddRange(@($lblEncTitulo, $lblEncUsuario))
+
 $form.Controls.Add($tabs)
+$form.Controls.Add($encabezado)
 $form.Controls.Add($barra)
+$tabs.BringToFront()                           # las pestañas llenan el espacio entre la banda y la barra
 
 # -
 $btnElegir = New-Boton 'Seleccionar archivo TXT…' 10 10 190
@@ -2397,6 +2558,7 @@ function Show-RevisionImportacion {
     param([System.Data.DataTable]$Resultado, [string]$Archivo)
     $f = New-Object System.Windows.Forms.Form
     $f.Text = 'Revisar importación de costos'
+    if ($Script:IconoApp) { $f.Icon = $Script:IconoApp }
     $f.StartPosition = 'CenterParent'
     $f.Size = New-Object System.Drawing.Size(980, 620)
     $f.Font = New-Object System.Drawing.Font('Segoe UI', 9)
@@ -2547,8 +2709,12 @@ $tabs.Add_SelectedIndexChanged({
 $itemContrasena.Add_Click({ Show-CambioContrasena })
 $itemCerrar.Add_Click({
     if ($tablaPend.Rows.Count -gt 0 -and -not (Confirm-App "Hay $($tablaPend.Rows.Count) renglones sin enviar que se perderán.`r`n¿Cerrar sesión de todos modos?")) { return }
-    Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
-                  -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$Script:RutaApp`"")
+    $lanzador = Join-Path (Split-Path $Script:RutaApp) 'Inventario.exe'
+    if (Test-Path $lanzador) { Start-Process -FilePath $lanzador }
+    else {
+        Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
+                      -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$Script:RutaApp`"")
+    }
     $form.Close()
 })
 $form.Add_FormClosing({
@@ -2611,12 +2777,19 @@ SELECT CAST(CASE WHEN IS_SRVROLEMEMBER('sysadmin') = 1 OR IS_MEMBER('db_owner') 
         if ($Script:Sesion.Windows) { $quien = "$($Script:Sesion.Nombre) (cuenta de Windows)" }
         else { $quien = "$($Script:Sesion.Nombre) ($($Script:Sesion.Usuario), $($Script:Sesion.Rol))" }
         $modo = if ($Script:ModoRed) { 'envío por red' } else { 'carpetas del ETL en este servidor' }
-        $estado.Text = "Conectado a $($Script:Sesion.Servidor) / $($Config.BaseDatos) como $quien · $modo"
+        if ($Script:Sesion.Windows) { $estado.Text = "Conectado a $($Script:Sesion.Servidor) / $($Config.BaseDatos) como $quien · $modo" }
+        else { $estado.Text = "Conectado como $quien" }
         Set-DivisionCaptura
     } catch {
         $estado.Text = 'Sin conexión a SQL Server'
         Show-Mensaje "No se pudo conectar a InventarioDB: $(Get-AppMensajeError $_)" 'Error'
     }
 })
+
+# Acciones principales en azul
+foreach ($b in @($btnGenerar, $btnCargarCat, $btnAdmProdGuardar, $btnAdmUniGuardar, $btnAdmUsuGuardar,
+                 $btnAdmAreaGuardar, $btnAdmSeccionGuardar, $btnCosGuardar)) {
+    if ($b) { Set-BotonPrincipal $b }
+}
 
 [void]$form.ShowDialog()

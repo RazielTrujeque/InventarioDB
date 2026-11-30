@@ -3,7 +3,7 @@ setlocal
 rem ==========================================================================
 rem  Instalar o actualizar la aplicacion Inventario en esta PC (doble clic).
 rem  Si la IP del servidor cambia, corrija la linea siguiente:
-set SERVIDOR=192.168.0.129
+set SERVIDOR=192.168.1.145
 rem ==========================================================================
 title Instalar Inventario
 cd /d "%~dp0"
