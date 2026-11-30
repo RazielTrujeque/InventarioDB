@@ -1,4 +1,4 @@
-# InventarioDB: inventario físico con ETL automatizado
+﻿# InventarioDB: inventario físico con ETL automatizado
 
 Proyecto **Interoperabilidad y automatización en BD** (UABC FCQI, 2026-2).
 Autor: José Raziel Trujeque Castor.
@@ -152,10 +152,13 @@ Cambios respecto a la sección 3:
 | Paso | Qué cambia |
 |---|---|
 | 1 | Instale **Express** como **instancia predeterminada** (MSSQLSERVER), solo con el motor de base de datos. En el tipo de instalación elija *Realizar una nueva instalación*, no *Agregar características* a la instancia existente |
-| 4 | `00_reconstruir_base.sql` se conecta solo a `localhost` (variable `Servidor`) y se detiene si la instancia no es MSSQLSERVER |
+| 4 | `00_reconstruir_base.sql` se detiene si la ventana no está conectada a MSSQLSERVER. Si el modo SQLCMD de SSMS da problemas, use `.\00_reconstruir_base.ps1`, que ejecuta los mismos scripts |
 | 6 | **Se omite** (no se ejecutan `Preparar_VarianteB.ps1` ni `17b_trabajo_agente_ssis.sql`) |
 | 7 | `.\InventarioServidor_DSC.ps1 -SoloVarianteA -Accion Aplicar` y después `.\InventarioServidor_DSC.ps1 -SoloVarianteA` |
 | 8 | En `19_verificar_instalacion.sql` la credencial, el proxy y el trabajo del Agente salen **NO APLICA**. Pruebe también la rutina 4: `Start-ScheduledTask -TaskPath '\InventarioETL\' -TaskName 'R4 - Respaldo y mantenimiento'` |
+
+Para empezar el inventario real después de las pruebas, use `98_reiniciar_datos.sql` (borra productos, movimientos y
+la bitácora; conserva unidades, áreas, secciones y usuarios).
 
 En Express, la rutina 4 y `20a` respaldan sin compresión (Express no la admite); en las demás ediciones
 siguen comprimiendo.
@@ -231,7 +234,7 @@ El repositorio se creó con `Iniciar_Repositorio.ps1`, con un commit y una etiqu
 | Valor | Dónde se ajusta |
 |---|---|
 | Nombre del servidor | Automático: los scripts usan `SERVERPROPERTY('MachineName')` y `$env:COMPUTERNAME` |
-| Instancia de SQL Server | Parámetro `-Instancia` de `15a_preparar_servidor_red.ps1` y de `InventarioServidor_DSC.ps1`; variable `Servidor` de `00_reconstruir_base.sql` |
+| Instancia de SQL Server | Parámetro `-Instancia` de `15a_preparar_servidor_red.ps1` y de `InventarioServidor_DSC.ps1`; parámetros `-Servidor` e `-InstanciaEsperada` de `00_reconstruir_base.ps1` |
 | Carpeta del ETL (`C:\InventarioETL`) | Variable de entorno `INVENTARIOETL_RAIZ` y parámetro `-RaizETL` de DSC |
 | Carpeta del repositorio | Variable `Carpeta` de `00_reconstruir_base.sql` |
 | Áreas, secciones y usuarios iniciales | `scripts\04_datos_iniciales.sql` |

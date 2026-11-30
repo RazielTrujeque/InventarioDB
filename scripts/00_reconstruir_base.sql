@@ -1,13 +1,10 @@
 ﻿-- Actividad 8: reconstruir la base COMPLETA con un solo script
--- Ejecutar en SSMS con Consulta > Modo SQLCMD.
+-- Ejecutar en SSMS con Consulta > Modo SQLCMD, conectado a localhost (instancia MSSQLSERVER).
+-- Alternativa sin SSMS: .\00_reconstruir_base.ps1 (ejecuta los mismos scripts en el mismo orden).
 :setvar Carpeta "C:\InventarioDB_scripts\scripts"
--- Instancia donde se crea la base. localhost = instancia predeterminada (MSSQLSERVER) de este equipo.
--- Así se ejecuta ahí aunque la ventana de SSMS esté conectada a otra instancia (por ejemplo, la de CONTPAQi).
-:setvar Servidor "localhost"
 :on error exit
-:connect $(Servidor)
-IF @@SERVICENAME <> N'MSSQLSERVER' AND N'$(Servidor)' = N'localhost'
-    RAISERROR(N'Conectado a una instancia inesperada; revise la variable Servidor.', 16, 1);
+IF @@SERVICENAME <> N'MSSQLSERVER'
+    RAISERROR(N'Esta ventana NO está conectada a la instancia de InventarioDB (MSSQLSERVER). Cambie la conexión a localhost.', 16, 1);
 GO
 
 PRINT N'==== 01 Base de datos';

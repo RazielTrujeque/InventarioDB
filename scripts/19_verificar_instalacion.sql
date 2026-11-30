@@ -1,6 +1,8 @@
 ﻿-- Actividad 8: verificar que la instalación está completa
 USE InventarioDB;
 GO
+DROP TABLE IF EXISTS #Objetos, #Indices;   -- por si quedó de una ejecución anterior
+GO
 SET NOCOUNT ON;
 
 /* 1. Objetos esperados ------------------------------------------------------ */
@@ -153,11 +155,14 @@ SELECT @Columnas = STRING_AGG(CAST(CONCAT(OBJECT_SCHEMA_NAME(c.object_id), N'.',
 FROM sys.columns c JOIN sys.objects o ON o.object_id = c.object_id
 WHERE o.type = 'U' AND o.is_ms_shipped = 0;
 
-SELECT OBJECT_NAME(i.object_id) AS Tabla, i.name AS Indice, i.type_desc AS Tipo, i.is_unique AS Unico,
-       ISNULL(i.filter_definition, N'') AS Filtro,
+SELECT OBJECT_NAME(i.object_id) COLLATE DATABASE_DEFAULT AS Tabla,
+       i.name COLLATE DATABASE_DEFAULT AS Indice,
+       i.type_desc COLLATE DATABASE_DEFAULT AS Tipo,          -- type_desc usa la intercalación interna de SQL Server
+       i.is_unique AS Unico,
+       ISNULL(i.filter_definition, N'') COLLATE DATABASE_DEFAULT AS Filtro,
        (SELECT STRING_AGG(CONCAT(COL_NAME(ic.object_id, ic.column_id), IIF(ic.is_included_column = 1, N'+', N'')), N',')
                WITHIN GROUP (ORDER BY ic.is_included_column, ic.key_ordinal, ic.column_id)
-        FROM sys.index_columns ic WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id) AS Columnas
+        FROM sys.index_columns ic WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id) COLLATE DATABASE_DEFAULT AS Columnas
 INTO #Indices
 FROM sys.indexes i JOIN sys.objects o ON o.object_id = i.object_id
 WHERE o.type = 'U' AND o.is_ms_shipped = 0 AND i.type > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0;

@@ -107,7 +107,7 @@ Configuration InventarioServidor {
 
         # 4. Carpetas del ETL
         $carpetas = 'Entrada\Catalogo', 'Entrada\Conteos', 'Procesados', 'Errores',
-                    'Reportes', 'Respaldos', 'Archivo', 'Logs', 'Scripts'
+                    'Reportes', 'Respaldos', 'Archivo', 'Logs'
         if (-not $SoloVarianteA) {
             $carpetas += 'Entrada\ConteosB', 'SSIS', 'Comparacion\Archivos', 'Comparacion\Resultados'
         }
@@ -135,7 +135,7 @@ Configuration InventarioServidor {
                 $cuenta = $env:COMPUTERNAME + '\svc_etl:(OI)(CI)M'
                 & icacls $using:RaizETL /grant $cuenta /T /Q | Out-Null
             }
-            DependsOn  = '[Script]CuentaSvcEtl', '[File]Carpeta_Scripts'
+            DependsOn  = '[Script]CuentaSvcEtl', '[File]ScriptsETL'
         }
 
         # 5. Scripts y paquete: iguales a los del repositorio
@@ -147,7 +147,6 @@ Configuration InventarioServidor {
             Checksum        = 'SHA-256'
             MatchSource     = $true
             Ensure          = 'Present'
-            DependsOn       = '[File]Carpeta_Scripts'
         }
         if (-not $SoloVarianteA) {
             File PaqueteSSIS {
@@ -197,13 +196,16 @@ $mof = Join-Path $salida 'localhost.mof'
 Write-Host "Configuración compilada: $mof" -ForegroundColor Cyan
 
 function Show-Resultado($r) {
+    # Se filtran los nulos: si todo cumple, ResourcesNotInDesiredState viene vacío y no debe contar como un recurso
+    $si = @($r.ResourcesInDesiredState    | Where-Object { $_ })
+    $no = @($r.ResourcesNotInDesiredState | Where-Object { $_ })
     $filas = @()
-    $filas += $r.ResourcesInDesiredState    | ForEach-Object { [pscustomobject]@{ Recurso = $_.ResourceId; Cumple = 'SÍ' } }
-    $filas += $r.ResourcesNotInDesiredState | ForEach-Object { [pscustomobject]@{ Recurso = $_.ResourceId; Cumple = 'NO' } }
+    $filas += $si | ForEach-Object { [pscustomobject]@{ Recurso = $_.ResourceId; Cumple = 'SÍ' } }
+    $filas += $no | ForEach-Object { [pscustomobject]@{ Recurso = $_.ResourceId; Cumple = 'NO' } }
     $filas | Sort-Object Cumple, Recurso | Format-Table -AutoSize | Out-Host
-    $no = @($r.ResourcesNotInDesiredState).Count
-    if ($no -eq 0) { Write-Host "El servidor CUMPLE la configuración ($(@($r.ResourcesInDesiredState).Count) recursos)." -ForegroundColor Green }
-    else           { Write-Host "$no recurso(s) NO cumplen la configuración." -ForegroundColor Yellow }
+    if ($no.Count -eq 0) { Write-Host "El servidor CUMPLE la configuración ($($si.Count) recursos)." -ForegroundColor Green }
+    else                 { Write-Host "$($no.Count) recurso(s) NO cumplen la configuración." -ForegroundColor Yellow }
+    $no = $no.Count
     return $no
 }
 

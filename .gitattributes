@@ -1,0 +1,3 @@
+# Guardar los archivos tal cual (CRLF de Windows): SSMS en modo SQLCMD falla con finales LF
+# y el manifiesto SHA-256 debe coincidir en cualquier copia
+* -text
